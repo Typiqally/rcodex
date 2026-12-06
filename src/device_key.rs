@@ -236,7 +236,30 @@ pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
     macos::create()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+mod ssh_agent;
+
+#[cfg(any(test, target_os = "android"))]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+mod android;
+
+#[cfg(target_os = "linux")]
+pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
+    match std::env::var("RCODEX_KEY_BACKEND").as_deref() {
+        Ok("ssh-agent") => ssh_agent::create(),
+        Ok("tpm") | Err(std::env::VarError::NotPresent) => linux::create(),
+        _ => bail!("RCODEX_KEY_BACKEND must be tpm or ssh-agent"),
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
+    android::create()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "android")))]
 pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
     bail!("rcodex device keys currently require macOS Security.framework")
 }
@@ -246,7 +269,21 @@ pub fn sign_with_os_protected_device_key(key_id: &str, payload: &[u8]) -> Result
     macos::sign(key_id, payload)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn sign_with_os_protected_device_key(key_id: &str, payload: &[u8]) -> Result<Vec<u8>> {
+    if key_id.starts_with("rcodex_ssh_") {
+        ssh_agent::sign(key_id, payload)
+    } else {
+        linux::sign(key_id, payload)
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn sign_with_os_protected_device_key(key_id: &str, payload: &[u8]) -> Result<Vec<u8>> {
+    android::sign(key_id, payload)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "android")))]
 pub fn sign_with_os_protected_device_key(_key_id: &str, _payload: &[u8]) -> Result<Vec<u8>> {
     bail!("rcodex device keys currently require macOS Security.framework")
 }
@@ -256,7 +293,21 @@ pub fn delete_os_protected_device_key(key_id: &str) -> Result<()> {
     macos::delete(key_id)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn delete_os_protected_device_key(key_id: &str) -> Result<()> {
+    if key_id.starts_with("rcodex_ssh_") {
+        ssh_agent::delete(key_id)
+    } else {
+        linux::delete(key_id)
+    }
+}
+
+#[cfg(target_os = "android")]
+pub fn delete_os_protected_device_key(key_id: &str) -> Result<()> {
+    android::delete(key_id)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "android")))]
 pub fn delete_os_protected_device_key(_key_id: &str) -> Result<()> {
     bail!("rcodex device keys currently require macOS Security.framework")
 }

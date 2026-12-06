@@ -1,6 +1,6 @@
 # rcodex — remote control for OpenAI Codex CLI
 
-`rcodex` is an unofficial macOS command-line client for connecting the stock
+`rcodex` is an unofficial command-line client for connecting the stock
 OpenAI Codex CLI terminal UI (TUI) to a paired remote Codex host. It lets you
 run the official Codex terminal locally while Codex works with the files,
 shell, tools, and compute on another development machine through OpenAI's
@@ -41,8 +41,15 @@ stock Codex TUI
 
 ## Current compatibility
 
-- The controller currently requires macOS because its signing key is stored as
-  a non-exportable key in the login Keychain.
+- On macOS, the controller uses a non-exportable login Keychain key. The
+  experimental Linux backend uses TPM 2.0 via `/dev/tpmrm0`; real enrollment
+  with this backend has not yet been verified.
+- The experimental Android backend targets Termux on Android 8 or later and
+  uses Android Keystore through `app_process`. It has not yet been tested on
+  an Android device or with the Remote Control service.
+- Building on Linux requires the TPM2-TSS development libraries, including
+  `tss2-esys` and `tss2-tctildr` (Debian/Ubuntu: `libtss2-dev` and
+  `pkg-config`). The user needs access to `/dev/tpmrm0`.
 - The local Codex CLI must expose the `--remote` and
   `--remote-auth-token-env` terminal options.
 - The local Codex CLI and remote App Server must report the same version.
@@ -59,6 +66,51 @@ versions match. See OpenAI's documentation for the supported
 [App Server remote transport](https://developers.openai.com/codex/app-server)
 and the official [Remote connections](https://developers.openai.com/codex/remote-connections)
 workflow.
+
+### Experimental Termux build
+
+Install the Termux Rust toolchain, Git and Clang, then build this checkout:
+
+```sh
+pkg install rust git clang
+git clone https://github.com/UN-9BOT/rcodex.git
+cd rcodex
+git switch feature/linux-client
+cargo install --locked --path .
+```
+
+The compiled Android Keystore helper is embedded in the binary; its Java source
+and regeneration script are in `android/`. Termux's `termux-open-url` opens
+the enrollment authorization page. The official Codex CLI must separately be
+available in Termux, signed in to ChatGPT and match the remote host version.
+Codex CLI availability on Android has not been verified. This is not a claim
+that enrollment, pairing, or the remote terminal works on Android yet.
+
+### Experimental external SSH agent on Linux
+
+This option can use a P-256 key provided by an external SSH agent, including
+an Android Keystore bridge if its socket is accessible to this Linux process.
+Choose a dedicated key that you have independently verified is OS-protected
+and nonextractable. The SSH agent protocol does not attest those properties;
+setting the confirmation below asserts them to the Remote Control service.
+Do not use a normal software key. rcodex cannot verify this assertion.
+
+Start the bridge separately and confirm `ssh-add -L` lists the selected key.
+Save its public key line to `~/.ssh/rcodex-agent.pub`, then run:
+
+```sh
+export RCODEX_KEY_BACKEND=ssh-agent
+export RCODEX_SSH_AGENT_KEY="$(cat ~/.ssh/rcodex-agent.pub)"
+export RCODEX_SSH_KEY_NONEXTRACTABLE=1
+rcodex enroll
+```
+
+`SSH_AUTH_SOCK` must remain available for signing. The selected public key is
+stored in the controller key ID, so subsequent signing does not depend on the
+key-selection environment variables. `rcodex unenroll` revokes the controller
+but does not delete the separately managed agent key. The Pixel SSH Agent
+bridge targets Pixel's AVF Linux VM; its transport on other launchers is not
+verified. Remote Control acceptance of this backend has not been tested.
 
 ## Install
 

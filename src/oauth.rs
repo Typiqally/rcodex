@@ -228,7 +228,9 @@ fn random_base64url(length: usize) -> String {
 fn open_browser(url: &Url) -> Result<()> {
     #[cfg(target_os = "macos")]
     let status = Command::new("open").arg(url.as_str()).status();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "android")]
+    let status = Command::new("termux-open-url").arg(url.as_str()).status();
+    #[cfg(not(any(target_os = "macos", target_os = "android")))]
     let status = Command::new("xdg-open").arg(url.as_str()).status();
     let status = status.context("open remote-control authorization in browser")?;
     if !status.success() {

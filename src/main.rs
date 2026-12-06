@@ -134,10 +134,17 @@ async fn run() -> Result<()> {
         }
         Command::Enroll => {
             let (state, _) = enroll(&api, &paths.state).await?;
-            println!(
-                "Enrolled rcodex client {} with an OS-protected non-exportable key.",
-                state.enrollment.client_id
-            );
+            if state.enrollment.key_id.starts_with("rcodex_ssh_") {
+                println!(
+                    "Enrolled rcodex client {} using an SSH agent; key protection relies on your configuration.",
+                    state.enrollment.client_id
+                );
+            } else {
+                println!(
+                    "Enrolled rcodex client {} with an OS-protected non-exportable key.",
+                    state.enrollment.client_id
+                );
+            }
         }
         Command::Pair { code } => {
             let state = load_controller_state(&paths.state)
