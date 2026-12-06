@@ -86,6 +86,32 @@ available in Termux, signed in to ChatGPT and match the remote host version.
 Codex CLI availability on Android has not been verified. This is not a claim
 that enrollment, pairing, or the remote terminal works on Android yet.
 
+### Experimental external SSH agent on Linux
+
+This option can use a P-256 key provided by an external SSH agent, including
+an Android Keystore bridge if its socket is accessible to this Linux process.
+Choose a dedicated key that you have independently verified is OS-protected
+and nonextractable. The SSH agent protocol does not attest those properties;
+setting the confirmation below asserts them to the Remote Control service.
+Do not use a normal software key. rcodex cannot verify this assertion.
+
+Start the bridge separately and confirm `ssh-add -L` lists the selected key.
+Save its public key line to `~/.ssh/rcodex-agent.pub`, then run:
+
+```sh
+export RCODEX_KEY_BACKEND=ssh-agent
+export RCODEX_SSH_AGENT_KEY="$(cat ~/.ssh/rcodex-agent.pub)"
+export RCODEX_SSH_KEY_NONEXTRACTABLE=1
+rcodex enroll
+```
+
+`SSH_AUTH_SOCK` must remain available for signing. The selected public key is
+stored in the controller key ID, so subsequent signing does not depend on the
+key-selection environment variables. `rcodex unenroll` revokes the controller
+but does not delete the separately managed agent key. The Pixel SSH Agent
+bridge targets Pixel's AVF Linux VM; its transport on other launchers is not
+verified. Remote Control acceptance of this backend has not been tested.
+
 ## Install
 
 Install Rust, then install the latest OpenAI Codex CLI release from npm and

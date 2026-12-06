@@ -238,6 +238,8 @@ pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
 
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+mod ssh_agent;
 
 #[cfg(any(test, target_os = "android"))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -245,7 +247,11 @@ mod android;
 
 #[cfg(target_os = "linux")]
 pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
-    linux::create()
+    match std::env::var("RCODEX_KEY_BACKEND").as_deref() {
+        Ok("ssh-agent") => ssh_agent::create(),
+        Ok("tpm") | Err(std::env::VarError::NotPresent) => linux::create(),
+        _ => bail!("RCODEX_KEY_BACKEND must be tpm or ssh-agent"),
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -265,7 +271,11 @@ pub fn sign_with_os_protected_device_key(key_id: &str, payload: &[u8]) -> Result
 
 #[cfg(target_os = "linux")]
 pub fn sign_with_os_protected_device_key(key_id: &str, payload: &[u8]) -> Result<Vec<u8>> {
-    linux::sign(key_id, payload)
+    if key_id.starts_with("rcodex_ssh_") {
+        ssh_agent::sign(key_id, payload)
+    } else {
+        linux::sign(key_id, payload)
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -285,7 +295,11 @@ pub fn delete_os_protected_device_key(key_id: &str) -> Result<()> {
 
 #[cfg(target_os = "linux")]
 pub fn delete_os_protected_device_key(key_id: &str) -> Result<()> {
-    linux::delete(key_id)
+    if key_id.starts_with("rcodex_ssh_") {
+        ssh_agent::delete(key_id)
+    } else {
+        linux::delete(key_id)
+    }
 }
 
 #[cfg(target_os = "android")]
