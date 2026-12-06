@@ -44,6 +44,9 @@ stock Codex TUI
 - On macOS, the controller uses a non-exportable login Keychain key. The
   experimental Linux backend uses TPM 2.0 via `/dev/tpmrm0`; real enrollment
   with this backend has not yet been verified.
+- The experimental Android backend targets Termux on Android 8 or later and
+  uses Android Keystore through `app_process`. It has not yet been tested on
+  an Android device or with the Remote Control service.
 - Building on Linux requires the TPM2-TSS development libraries, including
   `tss2-esys` and `tss2-tctildr` (Debian/Ubuntu: `libtss2-dev` and
   `pkg-config`). The user needs access to `/dev/tpmrm0`.
@@ -63,6 +66,25 @@ versions match. See OpenAI's documentation for the supported
 [App Server remote transport](https://developers.openai.com/codex/app-server)
 and the official [Remote connections](https://developers.openai.com/codex/remote-connections)
 workflow.
+
+### Experimental Termux build
+
+Install the Termux Rust toolchain, Git and Clang, then build this checkout:
+
+```sh
+pkg install rust git clang
+git clone https://github.com/UN-9BOT/rcodex.git
+cd rcodex
+git switch feature/linux-client
+cargo install --locked --path .
+```
+
+The compiled Android Keystore helper is embedded in the binary; its Java source
+and regeneration script are in `android/`. Termux's `termux-open-url` opens
+the enrollment authorization page. The official Codex CLI must separately be
+available in Termux, signed in to ChatGPT and match the remote host version.
+Codex CLI availability on Android has not been verified. This is not a claim
+that enrollment, pairing, or the remote terminal works on Android yet.
 
 ## Install
 
