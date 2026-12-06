@@ -236,7 +236,15 @@ pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
     macos::create()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+mod linux;
+
+#[cfg(target_os = "linux")]
+pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
+    linux::create()
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn create_os_protected_device_key() -> Result<DeviceKeyIdentity> {
     bail!("rcodex device keys currently require macOS Security.framework")
 }
@@ -246,7 +254,12 @@ pub fn sign_with_os_protected_device_key(key_id: &str, payload: &[u8]) -> Result
     macos::sign(key_id, payload)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn sign_with_os_protected_device_key(key_id: &str, payload: &[u8]) -> Result<Vec<u8>> {
+    linux::sign(key_id, payload)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn sign_with_os_protected_device_key(_key_id: &str, _payload: &[u8]) -> Result<Vec<u8>> {
     bail!("rcodex device keys currently require macOS Security.framework")
 }
@@ -256,7 +269,12 @@ pub fn delete_os_protected_device_key(key_id: &str) -> Result<()> {
     macos::delete(key_id)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
+pub fn delete_os_protected_device_key(key_id: &str) -> Result<()> {
+    linux::delete(key_id)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn delete_os_protected_device_key(_key_id: &str) -> Result<()> {
     bail!("rcodex device keys currently require macOS Security.framework")
 }

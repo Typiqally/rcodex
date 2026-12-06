@@ -1,6 +1,6 @@
 # rcodex — remote control for OpenAI Codex CLI
 
-`rcodex` is an unofficial macOS command-line client for connecting the stock
+`rcodex` is an unofficial command-line client for connecting the stock
 OpenAI Codex CLI terminal UI (TUI) to a paired remote Codex host. It lets you
 run the official Codex terminal locally while Codex works with the files,
 shell, tools, and compute on another development machine through OpenAI's
@@ -41,8 +41,12 @@ stock Codex TUI
 
 ## Current compatibility
 
-- The controller currently requires macOS because its signing key is stored as
-  a non-exportable key in the login Keychain.
+- On macOS, the controller uses a non-exportable login Keychain key. The
+  experimental Linux backend uses TPM 2.0 via `/dev/tpmrm0`; real enrollment
+  with this backend has not yet been verified.
+- Building on Linux requires the TPM2-TSS development libraries, including
+  `tss2-esys` and `tss2-tctildr` (Debian/Ubuntu: `libtss2-dev` and
+  `pkg-config`). The user needs access to `/dev/tpmrm0`.
 - The local Codex CLI must expose the `--remote` and
   `--remote-auth-token-env` terminal options.
 - The local Codex CLI and remote App Server must report the same version.

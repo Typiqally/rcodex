@@ -51,6 +51,39 @@ fn rejects_non_p256_public_key_material() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+fn linux_rejects_malformed_device_key_ids_before_accessing_storage() {
+    use rcodex::device_key::sign_with_os_protected_device_key;
+
+    let error = sign_with_os_protected_device_key("../../other-file", b"challenge")
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("invalid Linux device key ID"), "{error}");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn linux_missing_device_key_reports_read_error() {
+    use rcodex::device_key::sign_with_os_protected_device_key;
+
+    let key_id = format!("rcodex_tpm_{}", uuid::Uuid::new_v4());
+    let error = sign_with_os_protected_device_key(&key_id, b"challenge")
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("read TPM key file"), "{error}");
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+fn linux_deleting_a_missing_device_key_is_idempotent() {
+    use rcodex::device_key::delete_os_protected_device_key;
+
+    let key_id = format!("rcodex_tpm_{}", uuid::Uuid::new_v4());
+    delete_os_protected_device_key(&key_id).unwrap();
+    delete_os_protected_device_key(&key_id).unwrap();
+}
+
+#[test]
 fn controller_state_round_trips_without_secrets_and_is_owner_only() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("nested/state.json");

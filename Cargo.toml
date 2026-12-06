@@ -39,3 +39,7 @@ core-foundation = "0.10"
 core-foundation-sys = "0.8"
 security-framework = "3.7"
 security-framework-sys = "2.17"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tss-esapi = "7.6"
+p256 = { version = "0.13", features = ["ecdsa"] }
